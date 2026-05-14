@@ -588,9 +588,11 @@ function AppShell() {
         className="fixed top-0 w-full z-50 flex items-center justify-between px-4 md:px-12 h-16"
         style={{ background: "rgba(255,255,255,0.7)", backdropFilter: "blur(20px)", borderBottom: "1px solid rgba(37,99,235,0.1)" }}
       >
-        <div className="flex items-center gap-2.5">
-          <Logo size={32} />
-          <span className="text-lg font-bold tracking-tight" style={{ color: "var(--primary)" }}>TempShell</span>
+        <div className="flex items-center gap-2">
+          <Logo size={38} />
+          <span className="text-xl font-extrabold tracking-tight">
+            <span style={{ color: "#1a2e6e" }}>Temp</span><span style={{ color: "#2563EB" }}>Shell</span>
+          </span>
         </div>
         <div className="flex items-center gap-2">
           {!isOnline && (

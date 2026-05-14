@@ -1,11 +1,11 @@
-export default function Logo({ size = 32 }: { size?: number }) {
+export default function Logo({ size = 36 }: { size?: number }) {
   return (
     <img
-      src="/logo.png"
-      alt="TempShell Logo"
+      src="/logo2.png"
+      alt="TempShell"
       width={size}
       height={size}
-      style={{ borderRadius: 8, display: "block" }}
+      style={{ objectFit: "contain", display: "block" }}
     />
   );
 }
