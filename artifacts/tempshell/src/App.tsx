@@ -354,21 +354,8 @@ function InboxTab() {
 
         {/* Empty state */}
         {showEmpty && !error && apiConfigured && (
-          <div className="glass-card rounded-lg p-10 text-center space-y-3">
-            <span className="material-symbols-outlined text-5xl" style={{ color: "var(--outline)" }}>
-              mark_email_unread
-            </span>
+          <div className="glass-card rounded-lg p-10 text-center">
             <p className="font-semibold">No emails yet</p>
-            <p className="text-sm" style={{ color: "var(--on-surface-variant)" }}>
-              Send anything to{" "}
-              <span
-                className="font-mono font-medium break-all cursor-pointer underline"
-                style={{ color: "var(--primary)" }}
-                onClick={copyAddress}
-              >
-                {address}
-              </span>
-            </p>
           </div>
         )}
 
@@ -588,7 +575,9 @@ function AppShell() {
         className="fixed top-0 w-full z-50 flex items-center justify-between px-4 md:px-12 h-16"
         style={{ background: "rgba(255,255,255,0.7)", backdropFilter: "blur(20px)", borderBottom: "1px solid rgba(37,99,235,0.1)" }}
       >
-        <Logo />
+        <span className="text-sm font-bold tracking-tight">
+          <span style={{ color: "#1e3a8a" }}>Temp</span><span style={{ color: "#2563eb" }}>Shell</span>
+        </span>
         <div className="flex items-center gap-2">
           {!isOnline && (
             <span className="material-symbols-outlined text-[20px]" style={{ color: "var(--outline)" }} title="Offline">
