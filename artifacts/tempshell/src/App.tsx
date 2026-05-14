@@ -575,7 +575,7 @@ function AppShell() {
         className="fixed top-0 w-full z-50 flex items-center justify-between px-4 md:px-12 h-16"
         style={{ background: "rgba(255,255,255,0.7)", backdropFilter: "blur(20px)", borderBottom: "1px solid rgba(37,99,235,0.1)" }}
       >
-        <span className="text-sm font-bold tracking-tight">
+        <span className="text-2xl font-bold tracking-tight">
           <span style={{ color: "#1e3a8a" }}>temp</span><span style={{ color: "#2563eb" }}>shell</span>
         </span>
         <div className="flex items-center gap-2">
