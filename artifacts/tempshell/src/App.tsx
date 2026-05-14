@@ -428,58 +428,67 @@ function InboxTab() {
 }
 
 // ── Privacy Tab ───────────────────────────────────────────────────────────────
+const privacySections = [
+  {
+    num: "01",
+    title: "No Registration Required",
+    body: "TempShell does not ask for your name, email address, phone number, or any personal information. You can use the service completely anonymously — no account, no sign-up, no verification.",
+  },
+  {
+    num: "02",
+    title: "Zero Activity Logging",
+    body: "We do not log, track, or store your email activity, browsing behaviour, or session metadata. Every session starts completely fresh with absolutely no record of past usage.",
+  },
+  {
+    num: "03",
+    title: "Encrypted in Transit",
+    body: "All communication between your browser and our servers is secured with TLS (HTTPS). Email content fetched from the inbox is never cached or stored on our servers.",
+  },
+  {
+    num: "04",
+    title: "Automatic Expiry",
+    body: "Your temporary address and any received emails are discarded the moment your session ends. Nothing is retained beyond your active use — what you see is what gets deleted.",
+  },
+  {
+    num: "05",
+    title: "Third-Party Delivery",
+    body: "Email delivery is handled by testmail.app. Messages sent to your temporary address travel through their infrastructure. We recommend reviewing testmail.app's privacy policy for their data practices.",
+  },
+];
+
 function PrivacyTab() {
   return (
-    <main className="pt-24 pb-32 px-4 max-w-[1120px] mx-auto space-y-6">
-      <div>
-        <h2 className="text-2xl font-semibold">Privacy Policy</h2>
-        <p className="text-sm mt-1" style={{ color: "var(--on-surface-variant)" }}>Last updated: May 2026</p>
-      </div>
-
-      <div className="glass-card rounded-lg p-6 space-y-5">
-        <div>
-          <p className="text-base font-semibold mb-1" style={{ color: "var(--primary)" }}>No Registration Required</p>
-          <p className="text-sm leading-relaxed" style={{ color: "var(--on-surface-variant)" }}>
-            TempShell does not ask for your name, email, phone number, or any personal information. You can use the service completely anonymously without creating an account.
-          </p>
-        </div>
-        <div className="border-t" style={{ borderColor: "var(--outline-variant)" }} />
-
-        <div>
-          <p className="text-base font-semibold mb-1" style={{ color: "var(--primary)" }}>No Activity Logs</p>
-          <p className="text-sm leading-relaxed" style={{ color: "var(--on-surface-variant)" }}>
-            We do not log, track, or store your email activity, browsing behaviour, or session metadata. Every session is treated as completely fresh with no record of past usage.
-          </p>
-        </div>
-        <div className="border-t" style={{ borderColor: "var(--outline-variant)" }} />
-
-        <div>
-          <p className="text-base font-semibold mb-1" style={{ color: "var(--primary)" }}>Encrypted in Transit</p>
-          <p className="text-sm leading-relaxed" style={{ color: "var(--on-surface-variant)" }}>
-            All data between your browser and our servers is encrypted using TLS (HTTPS). Email content fetched from testmail.app is never cached on our end.
-          </p>
-        </div>
-        <div className="border-t" style={{ borderColor: "var(--outline-variant)" }} />
-
-        <div>
-          <p className="text-base font-semibold mb-1" style={{ color: "var(--primary)" }}>Automatic Email Expiry</p>
-          <p className="text-sm leading-relaxed" style={{ color: "var(--on-surface-variant)" }}>
-            Temporary addresses and their received emails are automatically discarded when your session ends. Nothing is retained beyond your active use of the address.
-          </p>
-        </div>
-        <div className="border-t" style={{ borderColor: "var(--outline-variant)" }} />
-
-        <div>
-          <p className="text-base font-semibold mb-1" style={{ color: "var(--primary)" }}>Third-Party Service</p>
-          <p className="text-sm leading-relaxed" style={{ color: "var(--on-surface-variant)" }}>
-            Email delivery is powered by <span className="font-medium">testmail.app</span>. Emails sent to your temporary address pass through their infrastructure. Please review testmail.app's own privacy policy for details on their data handling.
-          </p>
-        </div>
-      </div>
-
-      <div className="glass-card rounded-lg p-5">
+    <main className="pt-20 pb-32 px-4 max-w-[680px] mx-auto">
+      {/* Header */}
+      <div className="mb-8">
+        <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color: "var(--primary)" }}>Legal</p>
+        <h2 className="text-3xl font-bold mb-2" style={{ color: "var(--on-surface)" }}>Privacy Policy</h2>
         <p className="text-sm" style={{ color: "var(--on-surface-variant)" }}>
-          Questions about privacy? Reach out via the Settings tab. We are committed to keeping TempShell simple, anonymous, and private.
+          TempShell is built on one principle — your business is yours alone. Here is exactly what we do and do not collect.
+        </p>
+        <p className="text-xs mt-3" style={{ color: "var(--outline)" }}>Effective: May 2026</p>
+      </div>
+
+      {/* Sections */}
+      <div className="space-y-px">
+        {privacySections.map((s) => (
+          <div
+            key={s.num}
+            className="glass-card rounded-lg p-5 flex gap-5"
+          >
+            <span className="text-xs font-mono font-bold pt-0.5 shrink-0" style={{ color: "var(--primary)", opacity: 0.5 }}>{s.num}</span>
+            <div>
+              <p className="font-semibold text-sm mb-1.5" style={{ color: "var(--on-surface)" }}>{s.title}</p>
+              <p className="text-sm leading-relaxed" style={{ color: "var(--on-surface-variant)" }}>{s.body}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Footer note */}
+      <div className="mt-6 px-1">
+        <p className="text-xs leading-relaxed" style={{ color: "var(--outline)" }}>
+          This policy may be updated from time to time. Continued use of TempShell after changes constitutes acceptance of the revised policy. For any questions, use the contact option in Settings.
         </p>
       </div>
     </main>
