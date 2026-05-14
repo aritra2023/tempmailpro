@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "TempShell"
+version = "1.0.0"
+id = "artifacts/tempshell"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24125
+
+[services.development]
+run = "pnpm --filter @workspace/tempshell run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/tempshell", "run", "build" ]
+publicDir = "artifacts/tempshell/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24125"
+BASE_PATH = "/"
