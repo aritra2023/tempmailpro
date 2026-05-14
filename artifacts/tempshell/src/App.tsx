@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import Logo from "./Logo";
 import { useTestmail } from "./useTestmail";
-import type { TestmailMessage } from "./useTestmail";
+import type { TestmailMessage, TestmailError } from "./useTestmail";
+import { toast, ToastContainer } from "./Toast";
+import { ErrorBoundary } from "./ErrorBoundary";
 
 type Tab = "inbox" | "privacy" | "history" | "settings";
 
@@ -14,10 +16,10 @@ function timeAgo(ts: number) {
 }
 
 function getInitials(from: string) {
-  const name = from.replace(/<.*>/, "").trim();
+  const name = from.replace(/<.*>/g, "").trim();
   const parts = name.split(/\s+/);
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-  return name.slice(0, 2).toUpperCase();
+  return name.slice(0, 2).toUpperCase() || "??";
 }
 
 const AVATAR_COLORS = [
@@ -34,6 +36,80 @@ function avatarColor(str: string) {
   return AVATAR_COLORS[Math.abs(h) % AVATAR_COLORS.length];
 }
 
+// ── Error Banner ──────────────────────────────────────────────────────────────
+function ErrorBanner({
+  error,
+  onRetry,
+  onDismiss,
+}: {
+  error: TestmailError;
+  onRetry: () => void;
+  onDismiss: () => void;
+}) {
+  const icon =
+    error.kind === "network"
+      ? "wifi_off"
+      : error.kind === "unauthorized"
+      ? "key_off"
+      : error.kind === "rate_limit"
+      ? "hourglass"
+      : "error";
+
+  return (
+    <div
+      className="flex items-start gap-3 px-4 py-3 rounded-lg text-sm"
+      style={{ backgroundColor: "var(--error-container)", color: "var(--on-error-container)" }}
+    >
+      <span className="material-symbols-outlined text-[20px] flex-shrink-0 mt-0.5">{icon}</span>
+      <div className="flex-1 min-w-0">
+        <p className="font-semibold">{friendlyErrorTitle(error.kind)}</p>
+        <p className="text-xs mt-0.5 opacity-80">{error.message}</p>
+      </div>
+      <div className="flex items-center gap-2 flex-shrink-0">
+        {error.retryable && (
+          <button
+            onClick={onRetry}
+            className="text-xs font-semibold underline"
+            style={{ color: "var(--on-error-container)" }}
+          >
+            Retry
+          </button>
+        )}
+        <button onClick={onDismiss} className="material-symbols-outlined text-[18px] opacity-60 hover:opacity-100">
+          close
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function friendlyErrorTitle(kind: TestmailError["kind"]): string {
+  switch (kind) {
+    case "no_api_key": return "API Key Missing";
+    case "no_namespace": return "Namespace Missing";
+    case "unauthorized": return "Invalid API Key";
+    case "rate_limit": return "Rate Limited";
+    case "server_error": return "Server Error";
+    case "network": return "No Connection";
+    case "parse": return "Bad Response";
+    default: return "Error";
+  }
+}
+
+// ── Offline Bar ───────────────────────────────────────────────────────────────
+function OfflineBar() {
+  return (
+    <div
+      className="fixed top-16 left-0 w-full z-40 flex items-center justify-center gap-2 py-2 text-xs font-semibold text-white"
+      style={{ backgroundColor: "#737686" }}
+    >
+      <span className="material-symbols-outlined text-[16px]">wifi_off</span>
+      You are offline — inbox is paused
+    </div>
+  );
+}
+
+// ── Email Detail ──────────────────────────────────────────────────────────────
 function EmailDetail({ email, onBack }: { email: TestmailMessage; onBack: () => void }) {
   return (
     <main className="pt-20 pb-32 px-4 max-w-[1120px] mx-auto">
@@ -47,9 +123,9 @@ function EmailDetail({ email, onBack }: { email: TestmailMessage; onBack: () => 
       </button>
       <div className="glass-card rounded-lg p-6 space-y-4">
         <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-semibold">{email.subject || "(No subject)"}</h2>
-            <p className="text-sm mt-1" style={{ color: "var(--on-surface-variant)" }}>
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold break-words">{email.subject || "(No subject)"}</h2>
+            <p className="text-sm mt-1 break-all" style={{ color: "var(--on-surface-variant)" }}>
               From: <span className="font-medium">{email.from}</span>
             </p>
           </div>
@@ -60,29 +136,62 @@ function EmailDetail({ email, onBack }: { email: TestmailMessage; onBack: () => 
         <hr style={{ borderColor: "var(--outline-variant)" }} />
         {email.html ? (
           <div
-            className="text-sm leading-relaxed"
+            className="text-sm leading-relaxed overflow-x-auto"
             dangerouslySetInnerHTML={{ __html: email.html }}
           />
         ) : (
-          <pre className="text-sm whitespace-pre-wrap leading-relaxed">{email.text || "(Empty email)"}</pre>
+          <pre className="text-sm whitespace-pre-wrap leading-relaxed break-words">
+            {email.text || "(Empty email)"}
+          </pre>
         )}
       </div>
     </main>
   );
 }
 
+// ── Inbox Tab ─────────────────────────────────────────────────────────────────
 function InboxTab() {
-  const { emails, address, loading, error, refresh, generateNew, apiConfigured } = useTestmail();
+  const {
+    emails,
+    address,
+    loading,
+    error,
+    lastUpdated,
+    isOnline,
+    refresh,
+    generateNew,
+    clearError,
+    apiConfigured,
+  } = useTestmail();
+
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState(false);
+  const [showAddressFallback, setShowAddressFallback] = useState(false);
   const [selectedEmail, setSelectedEmail] = useState<TestmailMessage | null>(null);
+  const prevCountRef = useRef(0);
 
   const unreadCount = emails.filter((e) => !readIds.has(e.id)).length;
 
-  function copyAddress() {
-    navigator.clipboard.writeText(address).catch(() => {});
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  // Notify on new emails (when count increases after first load)
+  useEffect(() => {
+    if (emails.length > prevCountRef.current && prevCountRef.current !== 0) {
+      const diff = emails.length - prevCountRef.current;
+      toast(`${diff} new email${diff > 1 ? "s" : ""} arrived!`, "success");
+    }
+    prevCountRef.current = emails.length;
+  }, [emails.length]);
+
+  async function copyAddress() {
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopied(true);
+      toast("Address copied to clipboard!", "success");
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API not available — show manual select fallback
+      setShowAddressFallback(true);
+      toast("Couldn't access clipboard — select manually below.", "error");
+    }
   }
 
   function openEmail(email: TestmailMessage) {
@@ -90,12 +199,29 @@ function InboxTab() {
     setSelectedEmail(email);
   }
 
+  function handleRefresh() {
+    if (!isOnline) {
+      toast("You're offline. Connect to the internet first.", "error");
+      return;
+    }
+    refresh();
+  }
+
+  function handleGenerateNew() {
+    generateNew();
+    toast("New address generated!", "info");
+  }
+
   if (selectedEmail) {
     return <EmailDetail email={selectedEmail} onBack={() => setSelectedEmail(null)} />;
   }
 
+  const showLoading = loading && emails.length === 0 && !error;
+  const showEmpty = !loading && emails.length === 0 && !error;
+  const showErrorState = !loading && emails.length === 0 && error && !error.retryable;
+
   return (
-    <main className="pt-24 pb-32 px-4 max-w-[1120px] mx-auto space-y-6 md:space-y-10">
+    <main className="pt-24 pb-32 px-4 max-w-[1120px] mx-auto space-y-5 md:space-y-8">
       {/* Hero Card */}
       <section className="w-full">
         <div className="glass-card rounded-lg p-8 md:p-12 shadow-[0_8px_32px_rgba(37,99,235,0.05)] text-center space-y-3">
@@ -105,11 +231,24 @@ function InboxTab() {
           <h1 className="text-xl md:text-3xl font-bold break-all" style={{ color: "var(--primary-container)", letterSpacing: "0.03em" }}>
             {address}
           </h1>
-          {!apiConfigured && (
-            <p className="text-xs px-4 py-2 rounded-lg inline-block" style={{ backgroundColor: "var(--error-container)", color: "var(--on-error-container)" }}>
-              API key not configured — showing demo mode
-            </p>
+
+          {/* Clipboard fallback */}
+          {showAddressFallback && (
+            <div className="mt-2">
+              <input
+                readOnly
+                value={address}
+                onFocus={(e) => e.target.select()}
+                className="w-full text-xs font-mono text-center border rounded-lg px-3 py-2 bg-white outline-none"
+                style={{ borderColor: "var(--outline-variant)", color: "var(--on-surface)" }}
+              />
+              <p className="text-xs mt-1" style={{ color: "var(--on-surface-variant)" }}>
+                Tap to select, then copy manually
+              </p>
+            </div>
           )}
+
+          {/* Buttons */}
           <div className="flex flex-wrap justify-center items-center gap-3 pt-4">
             <button
               onClick={copyAddress}
@@ -120,40 +259,49 @@ function InboxTab() {
               {copied ? "Copied!" : "Copy"}
             </button>
             <button
-              onClick={refresh}
-              disabled={loading}
-              className="flex items-center gap-2 glass-card px-6 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 active:scale-95 disabled:opacity-50"
+              onClick={handleRefresh}
+              disabled={loading || !isOnline}
+              className="flex items-center gap-2 glass-card px-6 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
               style={{ color: "var(--primary)" }}
             >
               <span className={`material-symbols-outlined text-[18px] ${loading ? "animate-spin" : ""}`}>refresh</span>
               {loading ? "Checking..." : "Refresh"}
             </button>
             <button
-              onClick={generateNew}
+              onClick={handleGenerateNew}
               className="flex items-center gap-2 glass-card px-6 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 active:scale-95"
               style={{ color: "var(--on-surface-variant)" }}
             >
               <span className="material-symbols-outlined text-[18px]">shuffle</span>
-              New Address
+              New
             </button>
           </div>
-          {error && (
-            <p className="text-xs mt-2" style={{ color: "var(--error)" }}>Error: {error}</p>
+
+          {/* Last updated */}
+          {lastUpdated && (
+            <p className="text-xs mt-1" style={{ color: "var(--on-surface-variant)" }}>
+              Last checked: {lastUpdated.toLocaleTimeString()}
+            </p>
           )}
         </div>
       </section>
 
+      {/* Error banner (retryable errors shown inline, not blocking) */}
+      {error && (error.retryable || error.kind === "no_api_key" || error.kind === "no_namespace") && (
+        <ErrorBanner error={error} onRetry={handleRefresh} onDismiss={clearError} />
+      )}
+
       {/* Premium Banner */}
       <section>
         <div
-          className="relative overflow-hidden rounded-lg p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6"
+          className="relative overflow-hidden rounded-lg p-6 text-white flex flex-col md:flex-row items-center justify-between gap-4"
           style={{ backgroundColor: "var(--primary-container)" }}
         >
           <div className="relative z-10 space-y-1 text-center md:text-left">
-            <h2 className="text-xl font-semibold">Go Pro with Custom Domains</h2>
-            <p className="text-sm opacity-90">Keep your addresses forever and use your own domain name.</p>
+            <h2 className="text-lg font-semibold">Go Pro with Custom Domains</h2>
+            <p className="text-sm opacity-90">Keep your addresses forever and use your own domain.</p>
           </div>
-          <button className="relative z-10 bg-white px-8 py-2.5 rounded-full text-sm font-semibold hover:bg-blue-50 active:scale-95 transition-all duration-200" style={{ color: "var(--primary-container)" }}>
+          <button className="relative z-10 bg-white px-6 py-2.5 rounded-full text-sm font-semibold hover:bg-blue-50 active:scale-95 transition-all duration-200" style={{ color: "var(--primary-container)" }}>
             Upgrade Now
           </button>
           <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full blur-3xl" style={{ backgroundColor: "rgba(126,212,253,0.2)" }} />
@@ -161,7 +309,7 @@ function InboxTab() {
         </div>
       </section>
 
-      {/* Inbox */}
+      {/* Inbox section */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-xl font-semibold flex items-center gap-2">
@@ -183,65 +331,102 @@ function InboxTab() {
           )}
         </div>
 
-        {loading && emails.length === 0 && (
+        {/* Loading skeleton */}
+        {showLoading && (
           <div className="glass-card rounded-lg p-10 text-center space-y-3">
-            <span className="material-symbols-outlined text-4xl animate-spin" style={{ color: "var(--outline)" }}>progress_activity</span>
-            <p className="text-sm" style={{ color: "var(--on-surface-variant)" }}>Checking inbox...</p>
+            <span className="material-symbols-outlined text-4xl animate-spin" style={{ color: "var(--outline)" }}>
+              progress_activity
+            </span>
+            <p className="text-sm" style={{ color: "var(--on-surface-variant)" }}>Checking inbox…</p>
           </div>
         )}
 
-        {!loading && emails.length === 0 && (
+        {/* Fatal error (e.g. bad API key) */}
+        {showErrorState && (
           <div className="glass-card rounded-lg p-10 text-center space-y-3">
-            <span className="material-symbols-outlined text-5xl" style={{ color: "var(--outline)" }}>mark_email_unread</span>
+            <span className="material-symbols-outlined text-5xl" style={{ color: "var(--error)" }}>
+              {error!.kind === "unauthorized" ? "key_off" : "error"}
+            </span>
+            <p className="font-semibold">{friendlyErrorTitle(error!.kind)}</p>
+            <p className="text-sm" style={{ color: "var(--on-surface-variant)" }}>{error!.message}</p>
+          </div>
+        )}
+
+        {/* Empty state */}
+        {showEmpty && !error && apiConfigured && (
+          <div className="glass-card rounded-lg p-10 text-center space-y-3">
+            <span className="material-symbols-outlined text-5xl" style={{ color: "var(--outline)" }}>
+              mark_email_unread
+            </span>
             <p className="font-semibold">No emails yet</p>
             <p className="text-sm" style={{ color: "var(--on-surface-variant)" }}>
-              Send an email to <span className="font-mono font-medium break-all">{address}</span> and it will appear here.
+              Send anything to{" "}
+              <span
+                className="font-mono font-medium break-all cursor-pointer underline"
+                style={{ color: "var(--primary)" }}
+                onClick={copyAddress}
+              >
+                {address}
+              </span>
             </p>
           </div>
         )}
 
-        <div className="space-y-3">
-          {emails.map((email) => {
-            const isUnread = !readIds.has(email.id);
-            const initials = getInitials(email.from);
-            const color = avatarColor(email.from);
-            return (
-              <div
-                key={email.id}
-                onClick={() => openEmail(email)}
-                className="glass-card hover:bg-white/90 p-4 rounded-lg transition-all duration-300 cursor-pointer flex items-center gap-4"
-              >
-                <div className="relative flex-shrink-0">
-                  <div className={`w-11 h-11 rounded-full flex items-center justify-center font-bold text-sm border border-blue-100 ${color}`}>
-                    {initials}
+        {/* Emails list */}
+        {emails.length > 0 && (
+          <div className="space-y-3">
+            {emails.map((email) => {
+              const isUnread = !readIds.has(email.id);
+              const initials = getInitials(email.from);
+              const color = avatarColor(email.from);
+              return (
+                <div
+                  key={email.id}
+                  onClick={() => openEmail(email)}
+                  className="glass-card hover:bg-white/90 p-4 rounded-lg transition-all duration-300 cursor-pointer flex items-center gap-4"
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => e.key === "Enter" && openEmail(email)}
+                >
+                  <div className="relative flex-shrink-0">
+                    <div className={`w-11 h-11 rounded-full flex items-center justify-center font-bold text-sm border border-blue-100 ${color}`}>
+                      {initials}
+                    </div>
+                    {isUnread && (
+                      <div className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-white" style={{ backgroundColor: "var(--primary-container)" }} />
+                    )}
                   </div>
-                  {isUnread && (
-                    <div className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-white" style={{ backgroundColor: "var(--primary-container)" }} />
-                  )}
-                </div>
-                <div className="flex-grow min-w-0">
-                  <div className="flex justify-between items-start">
-                    <span className="text-sm font-semibold truncate" style={{ color: "var(--on-surface)" }}>
-                      {email.from.replace(/<.*>/, "").trim() || email.from}
-                    </span>
-                    <span className="text-xs flex-shrink-0 ml-2" style={{ color: "var(--on-surface-variant)" }}>{timeAgo(email.timestamp)}</span>
+                  <div className="flex-grow min-w-0">
+                    <div className="flex justify-between items-start">
+                      <span className="text-sm font-semibold truncate" style={{ color: "var(--on-surface)" }}>
+                        {email.from.replace(/<.*>/g, "").trim() || email.from}
+                      </span>
+                      <span className="text-xs flex-shrink-0 ml-2" style={{ color: "var(--on-surface-variant)" }}>
+                        {timeAgo(email.timestamp)}
+                      </span>
+                    </div>
+                    <p
+                      className="text-sm font-semibold truncate"
+                      style={{ color: isUnread ? "var(--primary)" : "var(--on-surface)" }}
+                    >
+                      {email.subject || "(No subject)"}
+                    </p>
+                    <p className="text-xs truncate" style={{ color: "var(--on-surface-variant)" }}>
+                      {email.text?.slice(0, 100) || ""}
+                    </p>
                   </div>
-                  <p className="text-sm font-semibold truncate" style={{ color: isUnread ? "var(--primary)" : "var(--on-surface)" }}>
-                    {email.subject || "(No subject)"}
-                  </p>
-                  <p className="text-xs truncate" style={{ color: "var(--on-surface-variant)" }}>{email.text?.slice(0, 100)}</p>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
-      {/* Bento Grid */}
+      {/* Feature cards */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[
-          { icon: "security", title: "Secure Layer", desc: "End-to-end encrypted temporary storage for all incoming mail." },
-          { icon: "speed", title: "Real-time Sync", desc: "Inbox auto-refreshes every 15 seconds via testmail.app." },
+          { icon: "security", title: "Secure Layer", desc: "All mail is stored temporarily and never logged." },
+          { icon: "speed", title: "Real-time Sync", desc: "Inbox auto-refreshes every 15 seconds." },
           { icon: "auto_delete", title: "Auto Wipe", desc: "Generate a new address anytime for complete privacy." },
         ].map((item) => (
           <div key={item.title} className="glass-card rounded-lg p-6 space-y-2">
@@ -255,6 +440,7 @@ function InboxTab() {
   );
 }
 
+// ── Privacy Tab ───────────────────────────────────────────────────────────────
 function PrivacyTab() {
   return (
     <main className="pt-24 pb-32 px-4 max-w-[1120px] mx-auto space-y-6">
@@ -279,6 +465,7 @@ function PrivacyTab() {
   );
 }
 
+// ── History Tab ───────────────────────────────────────────────────────────────
 function HistoryTab() {
   return (
     <main className="pt-24 pb-32 px-4 max-w-[1120px] mx-auto space-y-6">
@@ -286,7 +473,9 @@ function HistoryTab() {
       <div className="glass-card rounded-lg p-8 text-center space-y-3">
         <span className="material-symbols-outlined text-5xl" style={{ color: "var(--outline)" }}>history</span>
         <p className="font-semibold">No past sessions</p>
-        <p className="text-sm" style={{ color: "var(--on-surface-variant)" }}>Previous temporary addresses will appear here. Upgrade to Pro to save your history.</p>
+        <p className="text-sm" style={{ color: "var(--on-surface-variant)" }}>
+          Previous temporary addresses will appear here. Upgrade to Pro to save your history.
+        </p>
         <button className="mt-2 px-6 py-2 rounded-full text-sm font-semibold text-white premium-glow" style={{ backgroundColor: "var(--primary-container)" }}>
           Upgrade to Pro
         </button>
@@ -295,17 +484,42 @@ function HistoryTab() {
   );
 }
 
+// ── Settings Tab ──────────────────────────────────────────────────────────────
 function SettingsTab() {
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [notifications, setNotifications] = useState(false);
+
+  function handleDeleteData() {
+    try {
+      localStorage.clear();
+      toast("All local data deleted.", "success");
+    } catch {
+      toast("Could not clear data — storage may be restricted.", "error");
+    }
+  }
+
+  function handleToggle(key: string, val: boolean, setter: (v: boolean) => void) {
+    setter(val);
+    toast(`${key} ${val ? "enabled" : "disabled"}.`, "info");
+  }
 
   return (
     <main className="pt-24 pb-32 px-4 max-w-[1120px] mx-auto space-y-6">
       <h2 className="text-2xl font-semibold">Settings</h2>
       <div className="glass-card rounded-lg p-6 space-y-4">
         {[
-          { label: "Auto-refresh inbox", desc: "Automatically check for new emails every 15 seconds.", value: autoRefresh, toggle: setAutoRefresh },
-          { label: "Push notifications", desc: "Get notified when a new email arrives.", value: notifications, toggle: setNotifications },
+          {
+            label: "Auto-refresh inbox",
+            desc: "Check for new emails every 15 seconds.",
+            value: autoRefresh,
+            setter: setAutoRefresh,
+          },
+          {
+            label: "Push notifications",
+            desc: "Get notified when a new email arrives.",
+            value: notifications,
+            setter: setNotifications,
+          },
         ].map((item) => (
           <div key={item.label} className="flex items-center justify-between py-3 border-b last:border-0" style={{ borderColor: "var(--outline-variant)" }}>
             <div>
@@ -313,24 +527,47 @@ function SettingsTab() {
               <p className="text-xs mt-0.5" style={{ color: "var(--on-surface-variant)" }}>{item.desc}</p>
             </div>
             <button
-              onClick={() => item.toggle(!item.value)}
+              onClick={() => handleToggle(item.label, !item.value, item.setter)}
               className="relative w-12 h-6 rounded-full transition-colors duration-200"
               style={{ backgroundColor: item.value ? "var(--primary-container)" : "var(--outline-variant)" }}
+              aria-label={`${item.label} ${item.value ? "on" : "off"}`}
             >
               <div className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200 ${item.value ? "translate-x-7" : "translate-x-1"}`} />
             </button>
           </div>
         ))}
-        <div className="pt-4">
-          <button className="text-sm font-semibold" style={{ color: "var(--error)" }}>Delete all data</button>
+        <div className="pt-2">
+          <button
+            onClick={handleDeleteData}
+            className="text-sm font-semibold hover:underline"
+            style={{ color: "var(--error)" }}
+          >
+            Delete all local data
+          </button>
+          <p className="text-xs mt-1" style={{ color: "var(--on-surface-variant)" }}>
+            Clears saved address tag and preferences from this device.
+          </p>
         </div>
       </div>
     </main>
   );
 }
 
-export default function App() {
+// ── Root App ──────────────────────────────────────────────────────────────────
+function AppShell() {
   const [activeTab, setActiveTab] = useState<Tab>("inbox");
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
 
   const tabs: { id: Tab; icon: string; label: string }[] = [
     { id: "inbox", icon: "inbox", label: "Inbox" },
@@ -356,6 +593,11 @@ export default function App() {
           <span className="text-lg font-bold tracking-tight" style={{ color: "var(--primary)" }}>TempShell</span>
         </div>
         <div className="flex items-center gap-2">
+          {!isOnline && (
+            <span className="material-symbols-outlined text-[20px]" style={{ color: "var(--outline)" }} title="Offline">
+              wifi_off
+            </span>
+          )}
           <button className="material-symbols-outlined p-2 rounded-full hover:bg-blue-50 transition-colors active:scale-95 duration-200" style={{ color: "var(--on-surface-variant)" }}>
             visibility_off
           </button>
@@ -364,6 +606,8 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {!isOnline && <OfflineBar />}
 
       {activeTab === "inbox" && <InboxTab />}
       {activeTab === "privacy" && <PrivacyTab />}
@@ -395,6 +639,16 @@ export default function App() {
           </button>
         ))}
       </nav>
+
+      <ToastContainer />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <AppShell />
+    </ErrorBoundary>
   );
 }
