@@ -166,9 +166,9 @@ export function useTestmail(): UseTestmailReturn {
       if (isManual) setError(null);
 
       try {
-        const url = `https://api.testmail.app/api/json?apikey=${API_KEY}&namespace=${NAMESPACE}&tag=${tag}&livequery=true`;
+        const url = `https://api.testmail.app/api/json?apikey=${API_KEY}&namespace=${NAMESPACE}&tag=${tag}`;
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
+        const timeoutId = setTimeout(() => controller.abort(), 15000); // 10s timeout
 
         let res: Response;
         try {
@@ -176,7 +176,7 @@ export function useTestmail(): UseTestmailReturn {
         } catch (fetchErr) {
           clearTimeout(timeoutId);
           if ((fetchErr as Error).name === "AbortError") {
-            throw Object.assign(new Error("Request timed out after 10s."), { kind: "network" });
+            throw Object.assign(new Error("Request timed out after 15s."), { kind: "network" });
           }
           throw fetchErr;
         }
