@@ -70,7 +70,7 @@ function InboxTab() {
     <main className="pt-24 pb-32 px-4 max-w-[1120px] mx-auto space-y-6 md:space-y-12">
       {/* Hero Card */}
       <section className="w-full">
-        <div className="glass-card rounded-xl p-8 md:p-12 shadow-[0_8px_32px_rgba(37,99,235,0.05)] text-center space-y-3">
+        <div className="glass-card rounded-lg p-8 md:p-12 shadow-[0_8px_32px_rgba(37,99,235,0.05)] text-center space-y-3">
           <p style={{ color: "var(--on-surface-variant)", letterSpacing: "0.15em" }} className="text-xs font-semibold uppercase tracking-widest">
             Your Temporary Address
           </p>
@@ -118,7 +118,7 @@ function InboxTab() {
       {/* Premium Banner */}
       <section>
         <div
-          className="relative overflow-hidden rounded-xl p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6"
+          className="relative overflow-hidden rounded-lg p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6"
           style={{ backgroundColor: "var(--primary-container)" }}
         >
           <div className="relative z-10 space-y-2 text-center md:text-left">
@@ -156,7 +156,7 @@ function InboxTab() {
             <div
               key={email.id}
               onClick={() => setUnreadIds((prev) => { const n = new Set(prev); n.delete(email.id); return n; })}
-              className="glass-card hover:bg-white/90 p-4 rounded-xl transition-all duration-300 cursor-pointer flex items-center gap-4"
+              className="glass-card hover:bg-white/90 p-4 rounded-lg transition-all duration-300 cursor-pointer flex items-center gap-4"
             >
               <div className="relative flex-shrink-0">
                 <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm border border-blue-100 ${email.avatarColor}`}>
@@ -188,7 +188,7 @@ function InboxTab() {
           { icon: "speed", title: "Real-time Sync", desc: "Instant notifications as soon as an email hits your temporary inbox." },
           { icon: "auto_delete", title: "Auto Wipe", desc: "Complete data deletion upon session expiry for ultimate privacy." },
         ].map((item) => (
-          <div key={item.title} className="glass-card rounded-xl p-6 space-y-2">
+          <div key={item.title} className="glass-card rounded-lg p-6 space-y-2">
             <span className="material-symbols-outlined" style={{ color: "var(--primary)" }}>{item.icon}</span>
             <h4 className="text-sm font-semibold">{item.title}</h4>
             <p className="text-xs" style={{ color: "var(--on-surface-variant)" }}>{item.desc}</p>
@@ -203,7 +203,7 @@ function PrivacyTab() {
   return (
     <main className="pt-24 pb-32 px-4 max-w-[1120px] mx-auto space-y-6">
       <h2 className="text-2xl font-semibold">Privacy</h2>
-      <div className="glass-card rounded-xl p-6 space-y-4">
+      <div className="glass-card rounded-lg p-6 space-y-4">
         {[
           { icon: "shield", label: "No logs stored", desc: "We never log your email activity or store metadata." },
           { icon: "vpn_lock", label: "Anonymous by default", desc: "No registration required. No personal data collected." },
@@ -227,7 +227,7 @@ function HistoryTab() {
   return (
     <main className="pt-24 pb-32 px-4 max-w-[1120px] mx-auto space-y-6">
       <h2 className="text-2xl font-semibold">History</h2>
-      <div className="glass-card rounded-xl p-8 text-center space-y-3">
+      <div className="glass-card rounded-lg p-8 text-center space-y-3">
         <span className="material-symbols-outlined text-5xl" style={{ color: "var(--outline)" }}>history</span>
         <p className="font-semibold">No past sessions</p>
         <p className="text-sm" style={{ color: "var(--on-surface-variant)" }}>Previous temporary addresses will appear here. Upgrade to Pro to save your history.</p>
@@ -246,7 +246,7 @@ function SettingsTab() {
   return (
     <main className="pt-24 pb-32 px-4 max-w-[1120px] mx-auto space-y-6">
       <h2 className="text-2xl font-semibold">Settings</h2>
-      <div className="glass-card rounded-xl p-6 space-y-4">
+      <div className="glass-card rounded-lg p-6 space-y-4">
         {[
           { label: "Auto-refresh inbox", desc: "Automatically check for new emails every 30 seconds.", value: autoRefresh, toggle: setAutoRefresh },
           { label: "Push notifications", desc: "Get notified when a new email arrives.", value: notifications, toggle: setNotifications },
