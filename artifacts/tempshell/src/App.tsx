@@ -431,22 +431,56 @@ function InboxTab() {
 function PrivacyTab() {
   return (
     <main className="pt-24 pb-32 px-4 max-w-[1120px] mx-auto space-y-6">
-      <h2 className="text-2xl font-semibold">Privacy</h2>
-      <div className="glass-card rounded-lg p-6 space-y-4">
-        {[
-          { icon: "shield", label: "No logs stored", desc: "We never log your email activity or store metadata." },
-          { icon: "vpn_lock", label: "Anonymous by default", desc: "No registration required. No personal data collected." },
-          { icon: "lock", label: "Encrypted transit", desc: "All communication is TLS-encrypted end-to-end." },
-          { icon: "delete_sweep", label: "Auto-delete", desc: "All emails are permanently deleted after session expires." },
-        ].map((item) => (
-          <div key={item.label} className="flex items-start gap-4 py-3 border-b last:border-0" style={{ borderColor: "var(--outline-variant)" }}>
-            <span className="material-symbols-outlined mt-0.5" style={{ color: "var(--primary)" }}>{item.icon}</span>
-            <div>
-              <p className="text-sm font-semibold">{item.label}</p>
-              <p className="text-xs mt-1" style={{ color: "var(--on-surface-variant)" }}>{item.desc}</p>
-            </div>
-          </div>
-        ))}
+      <div>
+        <h2 className="text-2xl font-semibold">Privacy Policy</h2>
+        <p className="text-sm mt-1" style={{ color: "var(--on-surface-variant)" }}>Last updated: May 2026</p>
+      </div>
+
+      <div className="glass-card rounded-lg p-6 space-y-5">
+        <div>
+          <p className="text-base font-semibold mb-1" style={{ color: "var(--primary)" }}>No Registration Required</p>
+          <p className="text-sm leading-relaxed" style={{ color: "var(--on-surface-variant)" }}>
+            TempShell does not ask for your name, email, phone number, or any personal information. You can use the service completely anonymously without creating an account.
+          </p>
+        </div>
+        <div className="border-t" style={{ borderColor: "var(--outline-variant)" }} />
+
+        <div>
+          <p className="text-base font-semibold mb-1" style={{ color: "var(--primary)" }}>No Activity Logs</p>
+          <p className="text-sm leading-relaxed" style={{ color: "var(--on-surface-variant)" }}>
+            We do not log, track, or store your email activity, browsing behaviour, or session metadata. Every session is treated as completely fresh with no record of past usage.
+          </p>
+        </div>
+        <div className="border-t" style={{ borderColor: "var(--outline-variant)" }} />
+
+        <div>
+          <p className="text-base font-semibold mb-1" style={{ color: "var(--primary)" }}>Encrypted in Transit</p>
+          <p className="text-sm leading-relaxed" style={{ color: "var(--on-surface-variant)" }}>
+            All data between your browser and our servers is encrypted using TLS (HTTPS). Email content fetched from testmail.app is never cached on our end.
+          </p>
+        </div>
+        <div className="border-t" style={{ borderColor: "var(--outline-variant)" }} />
+
+        <div>
+          <p className="text-base font-semibold mb-1" style={{ color: "var(--primary)" }}>Automatic Email Expiry</p>
+          <p className="text-sm leading-relaxed" style={{ color: "var(--on-surface-variant)" }}>
+            Temporary addresses and their received emails are automatically discarded when your session ends. Nothing is retained beyond your active use of the address.
+          </p>
+        </div>
+        <div className="border-t" style={{ borderColor: "var(--outline-variant)" }} />
+
+        <div>
+          <p className="text-base font-semibold mb-1" style={{ color: "var(--primary)" }}>Third-Party Service</p>
+          <p className="text-sm leading-relaxed" style={{ color: "var(--on-surface-variant)" }}>
+            Email delivery is powered by <span className="font-medium">testmail.app</span>. Emails sent to your temporary address pass through their infrastructure. Please review testmail.app's own privacy policy for details on their data handling.
+          </p>
+        </div>
+      </div>
+
+      <div className="glass-card rounded-lg p-5">
+        <p className="text-sm" style={{ color: "var(--on-surface-variant)" }}>
+          Questions about privacy? Reach out via the Settings tab. We are committed to keeping TempShell simple, anonymous, and private.
+        </p>
       </div>
     </main>
   );
